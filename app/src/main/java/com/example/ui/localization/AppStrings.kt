@@ -16,10 +16,6 @@ enum class AppLanguage(val code: String, val label: String, val nativeLabel: Str
 data class SaarthiStrings(
     val appTagline: String,
     val agentSubtitle: String,
-    val signInHeadline: String,
-    val signInButton: String,
-    val signInHint: String,
-    val signInFooter: String,
     val statusOnline: String,
     val statusWorking: String,
     val statusSetupIncomplete: String,
@@ -56,10 +52,6 @@ fun stringsFor(lang: AppLanguage): SaarthiStrings = when (lang) {
     AppLanguage.EN -> SaarthiStrings(
         appTagline = "Your phone companion",
         agentSubtitle = "Your phone agent",
-        signInHeadline = "Messages, reminders, bills — I'll handle them.",
-        signInButton = "Choose Gmail account",
-        signInHint = "Tap any Gmail account on this phone to sign in directly.",
-        signInFooter = "By signing in, you agree to the Terms and Privacy Policy.",
         statusOnline = "Online",
         statusWorking = "Working on it",
         statusSetupIncomplete = "Setup incomplete",
@@ -94,10 +86,6 @@ fun stringsFor(lang: AppLanguage): SaarthiStrings = when (lang) {
     AppLanguage.HI -> SaarthiStrings(
         appTagline = "आपका फ़ोन साथी",
         agentSubtitle = "आपका फ़ोन एजेंट",
-        signInHeadline = "मैसेज, रिमाइंडर, बिल — सब मैं सँभाल लूँगा।",
-        signInButton = "Gmail खाता चुनें",
-        signInHint = "इस फ़ोन पर मौजूद किसी भी Gmail खाते को सीधे चुनें।",
-        signInFooter = "साइन इन करके आप शर्तों और गोपनीयता नीति से सहमत होते हैं।",
         statusOnline = "ऑनलाइन",
         statusWorking = "काम चल रहा है",
         statusSetupIncomplete = "सेटअप बाकी है",
@@ -132,10 +120,6 @@ fun stringsFor(lang: AppLanguage): SaarthiStrings = when (lang) {
     AppLanguage.HINGLISH -> SaarthiStrings(
         appTagline = "Aapka phone saathi",
         agentSubtitle = "Aapka phone agent",
-        signInHeadline = "Messages, reminders, bills — sab main handle kar lunga.",
-        signInButton = "Gmail account chunein",
-        signInHint = "Is phone par maujood kisi bhi Gmail se seedhe sign in karein.",
-        signInFooter = "Sign in karke aap Terms aur Privacy Policy se agree karte hain.",
         statusOnline = "Online",
         statusWorking = "Kaam chal raha hai",
         statusSetupIncomplete = "Setup baki hai",
