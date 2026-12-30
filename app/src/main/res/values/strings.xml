@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Saarthi</string>
+    <string name="accessibility_service_description">Reads the screen and performs taps, typing, and scrolling only when you ask Saarthi to complete a task. Automatically pauses in banking and payment apps.</string>
+    <string name="notification_listener_description">Reads incoming message notifications when you turn on Auto-reply or notification automation rules.</string>
+    <string name="notification_channel_tasks">Task Progress &amp; Reminders</string>
+    <string name="notification_channel_safety">Payment Safety Alerts</string>
+    <string name="notification_channel_overlay">Floating Momo</string>
+    <string name="widget_saarthi_description">Shows Momo mood, next scheduled task, and quick voice/routine actions.</string>
+</resources>

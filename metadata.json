@@ -1,0 +1,6 @@
+{
+  "name": "Saarthi",
+  "description": "Your AI phone companion with Momo the mascot — chat, voice, phone automation via Accessibility, tasks, auto-reply, smart rules, files, mini apps, learned skills, and cloud sync in English, Hindi, and Hinglish.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

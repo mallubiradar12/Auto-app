@@ -1,0 +1,328 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidStringList(data, field, maxItems) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxItems &&
+        (data[field].size() == 0 || data[field][0] is string)
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.assistantName is string && data.assistantName.size() >= 1 && data.assistantName.size() <= 30 &&
+        data.language in ['en', 'hi', 'hi-Latn'] &&
+        data.themeId in ['ember_dark', 'sunrise_light', 'sage_light', 'lavender_light'] &&
+        isOptionalString(data, 'displayName', 80) &&
+        (!('momoGender' in data) || data.momoGender in ['boy', 'girl']) &&
+        (!('momoStyle' in data) || data.momoStyle in ['2d', '3d']) &&
+        (!('activityLevel' in data) || data.activityLevel in ['calm', 'normal', 'playful']) &&
+        (!('speechBubbles' in data) || data.speechBubbles is bool) &&
+        (!('funLines' in data) || data.funLines is bool) &&
+        (!('showIdeas' in data) || data.showIdeas is bool) &&
+        (!('soundsEnabled' in data) || data.soundsEnabled is bool) &&
+        (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+        (!('askBeforeSend' in data) || data.askBeforeSend is bool) &&
+        (!('undoSendEnabled' in data) || data.undoSendEnabled is bool) &&
+        isOptionalInt(data, 'streakDays', 0, 10000) &&
+        isOptionalString(data, 'lastStreakDate', 20) &&
+        isOptionalInt(data, 'monthlyPoolLimit', 0, 10000000) &&
+        isOptionalInt(data, 'monthlyPoolUsed', 0, 10000000) &&
+        isOptionalString(data, 'planName', 30) &&
+        isOptionalString(data, 'referralCode', 24) &&
+        isOptionalString(data, 'referredByCode', 24);
+    }
+
+    function isValidChatThread(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.pinned is bool &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 50000;
+    }
+
+    function isValidChatMessage(data) {
+      return data.role in ['user', 'assistant', 'system'] &&
+        data.content is string && data.content.size() <= 40000 &&
+        data.status in ['thinking', 'done', 'stopped', 'error'] &&
+        isOptionalString(data, 'stepsSummary', 200) &&
+        isValidStringList(data, 'stepItems', 60) &&
+        isOptionalString(data, 'actionHint', 100) &&
+        isValidStringList(data, 'questionOptions', 10) &&
+        isOptionalString(data, 'replyToText', 300) &&
+        isOptionalString(data, 'attachmentLabel', 200);
+    }
+
+    function isValidScheduledTask(data) {
+      return data.instruction is string && data.instruction.size() >= 1 && data.instruction.size() <= 1000 &&
+        data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 120 &&
+        data.repeatRule in ['once', 'daily', 'weekdays', 'weekly'] &&
+        data.status in ['scheduled', 'running', 'done', 'stopped', 'failed'] &&
+        data.runCount is int && data.runCount >= 0 && data.runCount <= 100000 &&
+        isOptionalInt(data, 'triggerAtMillis', 0, 9999999999999) &&
+        isOptionalString(data, 'lastResult', 500);
+    }
+
+    function isValidAutomationRule(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.appFilter is string && data.appFilter.size() <= 120 &&
+        data.actionInstruction is string && data.actionInstruction.size() >= 1 && data.actionInstruction.size() <= 1000 &&
+        data.daysRule in ['every_day', 'weekdays', 'weekends'] &&
+        data.frequency in ['every_time', 'hourly', 'daily'] &&
+        data.active is bool &&
+        data.runCount is int && data.runCount >= 0 && data.runCount <= 100000 &&
+        isOptionalString(data, 'senderFilter', 120) &&
+        isOptionalString(data, 'keywordFilter', 240) &&
+        isOptionalString(data, 'timeWindow', 60) &&
+        isOptionalInt(data, 'lastRunAtMillis', 0, 9999999999999);
+    }
+
+    function isValidLearnedTask(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.appName is string && data.appName.size() <= 80 &&
+        data.steps is list && data.steps.size() <= 15 &&
+        (data.steps.size() == 0 || data.steps[0] is string) &&
+        data.mastery in ['learning', 'mastered'] &&
+        data.useCount is int && data.useCount >= 0 && data.useCount <= 100000 &&
+        isOptionalInt(data, 'lastUsedAtMillis', 0, 9999999999999);
+    }
+
+    function isValidMemoryEntry(data) {
+      return data.category in ['about', 'detail', 'word', 'rule'] &&
+        data.keyLabel is string && data.keyLabel.size() >= 1 && data.keyLabel.size() <= 100 &&
+        data.valueText is string && data.valueText.size() >= 1 && data.valueText.size() <= 1000;
+    }
+
+    function isValidMiniApp(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.htmlContent is string && data.htmlContent.size() >= 1 && data.htmlContent.size() <= 120000;
+    }
+
+    function isValidFileEntry(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.category in ['photo', 'pdf', 'mini_app', 'other'] &&
+        data.source in ['made', 'received', 'sent', 'added'] &&
+        data.mimeType is string && data.mimeType.size() <= 120 &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 2000000000 &&
+        isOptionalString(data, 'localPath', 500) &&
+        isOptionalString(data, 'chatId', 128);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'assistantName', 'language', 'themeId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'assistantName', 'language', 'themeId',
+          'momoGender', 'momoStyle', 'activityLevel', 'speechBubbles', 'funLines',
+          'showIdeas', 'soundsEnabled', 'onboardingCompleted', 'askBeforeSend',
+          'undoSendEnabled', 'streakDays', 'lastStreakDate', 'monthlyPoolLimit',
+          'monthlyPoolUsed', 'planName', 'referralCode', 'referredByCode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'assistantName', 'language', 'themeId',
+          'momoGender', 'momoStyle', 'activityLevel', 'speechBubbles', 'funLines',
+          'showIdeas', 'soundsEnabled', 'onboardingCompleted', 'askBeforeSend',
+          'undoSendEnabled', 'streakDays', 'lastStreakDate', 'monthlyPoolUsed',
+          'referredByCode', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /chats/{chatId} {
+        allow get: if isOwner(userId) && isValidId(chatId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(chatId) &&
+          incoming().keys().hasAll(['title', 'pinned', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'pinned', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidChatThread(incoming());
+        allow update: if isOwner(userId) && isValidId(chatId) &&
+          isValidChatThread(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'pinned', 'lastMessagePreview', 'messageCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(chatId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(chatId);
+          allow create: if isOwner(userId) && isValidId(chatId) && isValidId(messageId) &&
+            incoming().keys().hasAll(['role', 'content', 'status', 'createdAt']) &&
+            incoming().keys().hasOnly([
+              'role', 'content', 'status', 'stepsSummary', 'stepItems',
+              'actionHint', 'questionOptions', 'replyToText', 'attachmentLabel', 'createdAt'
+            ]) &&
+            incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+            isValidChatMessage(incoming());
+          allow update: if isOwner(userId) && isValidId(chatId) && isValidId(messageId) &&
+            isValidChatMessage(incoming()) &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'content', 'status', 'stepsSummary', 'stepItems', 'actionHint', 'questionOptions'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+        }
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          incoming().keys().hasAll(['instruction', 'scheduleLabel', 'repeatRule', 'status', 'runCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'instruction', 'scheduleLabel', 'repeatRule', 'triggerAtMillis',
+            'status', 'lastResult', 'runCount', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidScheduledTask(incoming());
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          isValidScheduledTask(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'instruction', 'scheduleLabel', 'repeatRule', 'triggerAtMillis',
+            'status', 'lastResult', 'runCount', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /automations/{ruleId} {
+        allow get: if isOwner(userId) && isValidId(ruleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(ruleId) &&
+          incoming().keys().hasAll(['name', 'appFilter', 'actionInstruction', 'daysRule', 'frequency', 'active', 'runCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'name', 'appFilter', 'senderFilter', 'keywordFilter', 'timeWindow',
+            'daysRule', 'actionInstruction', 'frequency', 'active', 'runCount',
+            'lastRunAtMillis', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidAutomationRule(incoming());
+        allow update: if isOwner(userId) && isValidId(ruleId) &&
+          isValidAutomationRule(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'appFilter', 'senderFilter', 'keywordFilter', 'timeWindow',
+            'daysRule', 'actionInstruction', 'frequency', 'active', 'runCount',
+            'lastRunAtMillis', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(ruleId);
+      }
+
+      match /learned_tasks/{learnedId} {
+        allow get: if isOwner(userId) && isValidId(learnedId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(learnedId) &&
+          incoming().keys().hasAll(['name', 'appName', 'steps', 'mastery', 'useCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['name', 'appName', 'steps', 'mastery', 'useCount', 'lastUsedAtMillis', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidLearnedTask(incoming());
+        allow update: if isOwner(userId) && isValidId(learnedId) &&
+          isValidLearnedTask(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'appName', 'steps', 'mastery', 'useCount', 'lastUsedAtMillis', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(learnedId);
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memoryId) &&
+          incoming().keys().hasAll(['category', 'keyLabel', 'valueText', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['category', 'keyLabel', 'valueText', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidMemoryEntry(incoming());
+        allow update: if isOwner(userId) && isValidId(memoryId) &&
+          isValidMemoryEntry(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'keyLabel', 'valueText', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /mini_apps/{appId} {
+        allow get: if isOwner(userId) && isValidId(appId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(appId) &&
+          incoming().keys().hasAll(['title', 'description', 'htmlContent', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'description', 'htmlContent', 'createdAt', 'updatedAt']) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidMiniApp(incoming());
+        allow update: if isOwner(userId) && isValidId(appId) &&
+          isValidMiniApp(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'htmlContent', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(appId);
+      }
+
+      match /files/{fileId} {
+        allow get: if isOwner(userId) && isValidId(fileId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(fileId) &&
+          incoming().keys().hasAll(['name', 'category', 'source', 'mimeType', 'sizeBytes', 'createdAt']) &&
+          incoming().keys().hasOnly(['name', 'category', 'source', 'mimeType', 'localPath', 'chatId', 'sizeBytes', 'createdAt']) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          isValidFileEntry(incoming());
+        allow update: if isOwner(userId) && isValidId(fileId) &&
+          isValidFileEntry(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'source', 'localPath', 'chatId']);
+        allow delete: if isOwner(userId) && isValidId(fileId);
+      }
+    }
+  }
+}

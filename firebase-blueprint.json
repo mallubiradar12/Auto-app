@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, Momo companion preferences, streak, referral, and monthly pool usage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "assistantName": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi", "hi-Latn"] },
+        "themeId": { "type": "string", "enum": ["ember_dark", "sunrise_light", "sage_light", "lavender_light"] },
+        "momoGender": { "type": "string", "enum": ["boy", "girl"] },
+        "momoStyle": { "type": "string", "enum": ["2d", "3d"] },
+        "activityLevel": { "type": "string", "enum": ["calm", "normal", "playful"] },
+        "speechBubbles": { "type": "boolean" },
+        "funLines": { "type": "boolean" },
+        "showIdeas": { "type": "boolean" },
+        "soundsEnabled": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "askBeforeSend": { "type": "boolean" },
+        "undoSendEnabled": { "type": "boolean" },
+        "streakDays": { "type": "integer" },
+        "lastStreakDate": { "type": "string" },
+        "monthlyPoolLimit": { "type": "integer" },
+        "monthlyPoolUsed": { "type": "integer" },
+        "planName": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referredByCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "assistantName", "language", "themeId", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "A conversation thread in Saarthi chat history.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "lastMessagePreview": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "pinned", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A message inside a chat thread, including optional agent steps and quick-reply question options.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "content": { "type": "string" },
+        "status": { "type": "string", "enum": ["thinking", "done", "stopped", "error"] },
+        "stepsSummary": { "type": "string" },
+        "stepItems": { "type": "array" },
+        "actionHint": { "type": "string" },
+        "questionOptions": { "type": "array" },
+        "replyToText": { "type": "string" },
+        "attachmentLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["role", "content", "status", "createdAt"]
+    },
+    "ScheduledTaskDoc": {
+      "title": "ScheduledTaskDoc",
+      "description": "A scheduled or completed task managed from the Tasks screen.",
+      "type": "object",
+      "properties": {
+        "instruction": { "type": "string" },
+        "scheduleLabel": { "type": "string" },
+        "repeatRule": { "type": "string", "enum": ["once", "daily", "weekdays", "weekly"] },
+        "triggerAtMillis": { "type": "integer" },
+        "status": { "type": "string", "enum": ["scheduled", "running", "done", "stopped", "failed"] },
+        "lastResult": { "type": "string" },
+        "runCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["instruction", "scheduleLabel", "repeatRule", "status", "runCount", "createdAt", "updatedAt"]
+    },
+    "AutomationRuleDoc": {
+      "title": "AutomationRuleDoc",
+      "description": "Notification-triggered automation rule ('When something comes').",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "appFilter": { "type": "string" },
+        "senderFilter": { "type": "string" },
+        "keywordFilter": { "type": "string" },
+        "timeWindow": { "type": "string" },
+        "daysRule": { "type": "string", "enum": ["every_day", "weekdays", "weekends"] },
+        "actionInstruction": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["every_time", "hourly", "daily"] },
+        "active": { "type": "boolean" },
+        "runCount": { "type": "integer" },
+        "lastRunAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "appFilter", "actionInstruction", "daysRule", "frequency", "active", "runCount", "createdAt", "updatedAt"]
+    },
+    "LearnedTaskDoc": {
+      "title": "LearnedTaskDoc",
+      "description": "A learned multi-step replay macro saved after successful phone agent tasks.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "appName": { "type": "string" },
+        "steps": { "type": "array" },
+        "mastery": { "type": "string", "enum": ["learning", "mastered"] },
+        "useCount": { "type": "integer" },
+        "lastUsedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "appName", "steps", "mastery", "useCount", "createdAt", "updatedAt"]
+    },
+    "MemoryEntryDoc": {
+      "title": "MemoryEntryDoc",
+      "description": "User-approved memory item (about, detail, word correction, or rule). Never stores passwords or PINs.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["about", "detail", "word", "rule"] },
+        "keyLabel": { "type": "string" },
+        "valueText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["category", "keyLabel", "valueText", "createdAt", "updatedAt"]
+    },
+    "MiniAppDoc": {
+      "title": "MiniAppDoc",
+      "description": "AI-generated single-file offline HTML mini app runnable in a sandboxed WebView.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "htmlContent": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "description", "htmlContent", "createdAt", "updatedAt"]
+    },
+    "FileEntryDoc": {
+      "title": "FileEntryDoc",
+      "description": "Metadata for files saved, received, sent, or generated by Momo.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["photo", "pdf", "mini_app", "other"] },
+        "source": { "type": "string", "enum": ["made", "received", "sent", "added"] },
+        "mimeType": { "type": "string" },
+        "localPath": { "type": "string" },
+        "chatId": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "category", "source", "mimeType", "sizeBytes", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, Momo appearance settings, streak, and plan allowance."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "User conversation threads."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a conversation thread."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ScheduledTaskDoc" },
+      "description": "Scheduled tasks and task history."
+    },
+    "/users/{userId}/automations/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRuleDoc" },
+      "description": "Notification-triggered automation rules."
+    },
+    "/users/{userId}/learned_tasks/{learnedId}": {
+      "schema": { "$ref": "#/entities/LearnedTaskDoc" },
+      "description": "Learned multi-step phone agent macros."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntryDoc" },
+      "description": "User memory entries (about, details, words, rules)."
+    },
+    "/users/{userId}/mini_apps/{appId}": {
+      "schema": { "$ref": "#/entities/MiniAppDoc" },
+      "description": "AI-crafted offline HTML mini apps."
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/FileEntryDoc" },
+      "description": "File catalog metadata."
+    }
+  }
+}
